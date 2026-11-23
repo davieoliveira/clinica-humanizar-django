@@ -125,6 +125,11 @@
                             </a>
                         </li>
 
+                        <li class="nav-item">
+                            <a class="nav-link small {% if request.resolver_match.url_name == 'administrador_usuarios' or request.resolver_match.url_name == 'administrador_cadastrar_usuario' %}active{% else %}text-secondary{% endif %}"
+                               href="{% url 'administrador_usuarios' %}">Gerenciar usuários</a>
+                        </li>
+
                     {% endif %}
 
                 </ul>

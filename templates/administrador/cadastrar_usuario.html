@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Cadastrar {{ titulo_tipo }} | Clínica Humanizar{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width: 850px">
+    <div class="mb-4">
+        <a href="{% url 'administrador_usuarios' %}" class="text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>Voltar para usuários</a>
+        <h1 class="h4 fw-semibold mt-2 mb-1">Cadastrar {{ titulo_tipo|lower }}</h1>
+        <p class="text-secondary small mb-0">Preencha os dados para criar o acesso ao sistema.</p></div>
+    <!-- Campos do form -->
+    <div class="card border-0 shadow-sm"><div class="card-body p-4">
+        <form method="post" novalidate>{% csrf_token %}
+            {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+            <div class="row g-3">
+                {% for field in form %}<div class="col-md-{% if field.name == 'senha' or field.name == 'confirmar_senha' %}6{% else %}6{% endif %}">
+                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="text-danger">*</span>{% endif %}</label>
+                    {{ field }}
+                    {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                    {% for error in field.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>{% endfor %}
+            </div>
+            <div class="d-flex justify-content-end gap-2 mt-4"><a href="{% url 'administrador_usuarios' %}" class="btn btn-outline-secondary">Cancelar</a><button type="submit" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Cadastrar {{ titulo_tipo|lower }}</button></div>
+        </form>
+    </div></div>
+</div>
+{% endblock %}

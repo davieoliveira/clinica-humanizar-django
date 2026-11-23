@@ -7,5 +7,4 @@ urlpatterns = [
     path("logout/", views.logout_view, name="logout"),
     path("cadastro/", views.cadastro_view, name="cadastro"),
     path("painel/", views.redirecionar_dashboard, name="redirecionar_dashboard"),
-    path("administrador/", views.home_administrador, name="home_administrador"),
 ]

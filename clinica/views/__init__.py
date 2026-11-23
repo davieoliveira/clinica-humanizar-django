@@ -9,4 +9,9 @@ from .recepcionista import (
     excluir_consulta,
     cadastrar_consulta,
     cadastrar_paciente
+ )
+from .administrador import (
+    home_administrador,
+    listar_usuarios_administrador,
+    cadastrar_usuario_administrador,
 )

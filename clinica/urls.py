@@ -2,6 +2,11 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
+    # Administrador
+    path("administrador/", views.home_administrador, name="home_administrador"),
+    path("administrador/usuarios/", views.listar_usuarios_administrador, name="administrador_usuarios"),
+    path("administrador/usuarios/cadastrar/<str:tipo_usuario>/", views.cadastrar_usuario_administrador, name="administrador_cadastrar_usuario"),
+
     # Paciente
     path("paciente/", views.home_paciente, name="home_paciente"),
     path("paciente/consultas/", views.listar_consultas_paciente, name="listar_consultas_paciente"),

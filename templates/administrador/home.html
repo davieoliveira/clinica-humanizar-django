@@ -1,4 +1,3 @@
-
 {% extends "base.html" %}
 
 {% block title %}Painel Administrativo | Clínica Humanizar{% endblock %}
@@ -129,82 +128,132 @@
                 </div>
             </div>
 
+            <div class="col-12 col-sm-6 col-lg-3">
+                <div class="card border shadow-sm h-100">
+                    <div class="card-body p-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <p class="text-secondary small mb-1">Administradores</p>
+                                <h3 class="h4 fw-semibold mb-0">{{ total_administradores|default:"0" }}</h3>
+                            </div>
+                            <i class="bi bi-shield-lock fs-2 text-secondary"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
         </div>
 
     </div>
 
 
-    <!-- painel de gerenciamento de usuario -->
+    <!-- gerenciamento unificado de usuarios -->
     <div class="card border shadow-sm mb-4">
 
-        <div class="card-body p-3">
+        <div class="card-body p-3 p-md-4">
 
-            <h2 class="h6 fw-semibold mb-3">
-                <i class="bi bi-person-gear me-2 text-primary"></i>
-                Gerenciamento de usuários
-            </h2>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h2 class="h6 fw-semibold mb-1">
+                        <i class="bi bi-person-gear me-2 text-primary"></i>
+                        Gerenciamento de usuários
+                    </h2>
+                    <p class="text-secondary small mb-0">
+                        Cadastre cada tipo de usuário no seu respectivo bloco ou consulte os registros existentes.
+                    </p>
+                </div>
 
-            <div class="row g-3">
+                <a href="{% url 'administrador_usuarios' %}" class="btn btn-outline-primary btn-sm px-3">
+                    <i class="bi bi-list-ul me-1"></i>
+                    Ver todos os usuários
+                </a>
+            </div>
 
-                <!-- PACIENTES -->
-                <div class="col-12 col-md-6">
+            <!-- grid individual por tipo de usuario -->
+            <div class="row g-3 mb-3">
 
-                    <div class="border rounded-3 p-3 h-100">
-
-                        <div class="d-flex align-items-center gap-3 mb-3">
-
-                            <div class="rounded-3 bg-success-subtle text-success p-3">
-                                <i class="bi bi-person-heart fs-4"></i>
+                <!-- PACIENTE -->
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="border rounded-3 p-3 h-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <div class="rounded-3 bg-success-subtle text-success p-2">
+                                    <i class="bi bi-person-heart fs-5"></i>
+                                </div>
+                                <h3 class="h6 fw-semibold mb-0">Pacientes</h3>
                             </div>
-
-                            <div>
-                                <h3 class="h6 fw-semibold mb-1">Pacientes</h3>
-                                <p class="text-secondary small mb-0">
-                                    Cadastro e gerenciamento de pacientes.
-                                </p>
-                            </div>
-
+                            <p class="text-secondary small mb-3">
+                                Cadastre novos pacientes para agendamento e acompanhamento.
+                            </p>
                         </div>
-
-                        <a href="#"
-                           class="btn btn-success btn-sm px-3">
+                        <a href="{% url 'administrador_cadastrar_usuario' 'paciente' %}" class="btn btn-primary btn-sm w-100">
                             <i class="bi bi-plus-circle me-1"></i>
                             Cadastrar paciente
                         </a>
-
                     </div>
-
                 </div>
 
-
-                <!-- funcionarios -->
-                <div class="col-12 col-md-6">
-
-                    <div class="border rounded-3 p-3 h-100">
-
-                        <div class="d-flex align-items-center gap-3 mb-3">
-
-                            <div class="rounded-3 bg-primary-subtle text-primary p-3">
-                                <i class="bi bi-person-badge fs-4"></i>
+                <!-- RECEPCIONISTA -->
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="border rounded-3 p-3 h-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <div class="rounded-3 bg-warning-subtle text-warning p-2">
+                                    <i class="bi bi-person-workspace fs-5"></i>
+                                </div>
+                                <h3 class="h6 fw-semibold mb-0">Recepcionistas</h3>
                             </div>
-
-                            <div>
-                                <h3 class="h6 fw-semibold mb-1">Funcionários</h3>
-                                <p class="text-secondary small mb-0">
-                                    Cadastro de médicos e recepcionistas.
-                                </p>
-                            </div>
-
+                            <p class="text-secondary small mb-3">
+                                Cadastre recepcionistas para atendimento e organização da agenda.
+                            </p>
                         </div>
-
-                        <a href="#"
-                           class="btn btn-primary btn-sm px-3">
+                        <a href="{% url 'administrador_cadastrar_usuario' 'recepcionista' %}" class="btn btn-primary btn-sm w-100">
                             <i class="bi bi-plus-circle me-1"></i>
-                            Cadastrar funcionário
+                            Cadastrar recepcionista
                         </a>
-
                     </div>
+                </div>
 
+                <!-- MEDICO -->
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="border rounded-3 p-3 h-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <div class="rounded-3 bg-info-subtle text-info p-2">
+                                    <i class="bi bi-person-badge fs-5"></i>
+                                </div>
+                                <h3 class="h6 fw-semibold mb-0">Médicos</h3>
+                            </div>
+                            <p class="text-secondary small mb-3">
+                                Cadastre médicos com seus dados profissionais e acesso clínico.
+                            </p>
+                        </div>
+                        <a href="{% url 'administrador_cadastrar_usuario' 'medico' %}" class="btn btn-primary btn-sm w-100">
+                            <i class="bi bi-plus-circle me-1"></i>
+                            Cadastrar médico
+                        </a>
+                    </div>
+                </div>
+
+                <!-- ADMINISTRADOR -->
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="border rounded-3 p-3 h-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <div class="rounded-3 bg-secondary-subtle text-secondary p-2">
+                                    <i class="bi bi-shield-lock fs-5"></i>
+                                </div>
+                                <h3 class="h6 fw-semibold mb-0">Administradores</h3>
+                            </div>
+                            <p class="text-secondary small mb-3">
+                                Cadastre administradores com permissão de gestão do sistema.
+                            </p>
+                        </div>
+                        <a href="{% url 'administrador_cadastrar_usuario' 'administrador' %}" class="btn btn-primary btn-sm w-100">
+                            <i class="bi bi-plus-circle me-1"></i>
+                            Cadastrar administrador
+                        </a>
+                    </div>
                 </div>
 
             </div>
@@ -213,7 +262,8 @@
 
     </div>
 
-    <!-- AVISO -->
+
+    <!-- aviso -->
     <div class="alert alert-info d-flex align-items-start gap-2 mb-0">
 
         <i class="bi bi-info-circle fs-5"></i>
