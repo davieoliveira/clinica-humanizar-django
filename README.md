@@ -1,51 +1,50 @@
-## Configuração de Ambiente no Windows
+# Clínica Humanizar — Django
 
-Para rodar os comandos a baixo é importante ter o python 12 instalado além do xampp para usar o maria db, alguns comandos dependem que o sql esteja rodando para poder funcionar.
+Sistema web de gestão de clínica com perfis de administrador, recepcionista, médico e paciente.
 
----
+## Requisitos
+- Python 3.12
+- MariaDB/MySQL (por exemplo, pelo XAMPP)
+- Dependências de `requirements.txt`
 
-Criar o ambiente virtual(venv)
+## Instalação no Windows (PowerShell)
 ```powershell
 py -3.12 -m venv venv
-```
-Ativar o ambiente(venv)
-```powershell
 .\venv\Scripts\Activate.ps1
-```
-Instalar Biblioteca
-```powershell
+python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
-Atualizar o gerenciador de pacotes do Python(pip)
+
+Configure o MariaDB e crie/importe o banco `projeto_integrador` usando `projeto_integrador.sql`.
+Os models de negócio usam `managed = False`: as tabelas legadas são administradas pelo SQL existente, não pelas migrações Django.
+
+Por padrão, a conexão local usa `projeto_integrador`, usuário `root`, senha vazia e `127.0.0.1:3306`.
+As configurações podem ser sobrescritas por variáveis de ambiente: `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `DB_ENGINE`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST` e `DB_PORT`. Consulte `.env.example` como referência. O arquivo é apenas um modelo; o Django não carrega `.env` automaticamente.
+
+Em produção, defina uma chave secreta forte, use `DJANGO_DEBUG=False`, configure hosts permitidos e uma senha segura para o banco.
+
+## Executar
 ```powershell
-python -m pip install --upgrade pip
-```
-Aplicar as aplicações no MariaDB(xampp)
-```powershell
-python manage.py migrate
-```
-Executar o projeto
-```powershell
+python manage.py check
 python manage.py runserver
 ```
+Acesse `http://127.0.0.1:8000/`.
 
+## Testes automatizados
+Os testes iniciais de regras dos formulários estão em `clinica/tests.py`. Eles usam `SimpleTestCase` e mocks para não inserir nem alterar registros no MariaDB de desenvolvimento.
+```powershell
+python manage.py test
+```
 
+## Cobertura C0 e C1
+```powershell
+coverage run --branch manage.py test
+coverage report
+coverage html
+```
+Abra `htmlcov/index.html` no navegador. C0 representa cobertura de instruções/linhas; C1 representa cobertura dos desvios (branches). O parâmetro `--branch` habilita a medição C1.
 
-## Resolvendo Incompatibilidade de versão de django com xampp(mariadb)
-- Caso aconteça um erro onde reclame da versão do mariadb, vamos instalar o django em uma versão compatível com o xampp rodando os comandos abaixo:
-Desinstalando o django na versão atual
-```powershell
-pip uninstall django
-```
-Instalando a versão compativel com o xampp
-```powershell
-pip install "django<5.0"
-```
-Atualizando as migrações com essa nova versão do django
-```powershell
-python manage.py migrate
-```
-Executando o projeto
-```powershell
-python manage.py runserver
-```
+## Observações
+- Não remova `managed = False` sem planejar a migração completa das tabelas legadas (`tbusuario`, `tbespecialidade`, `tbconsulta`).
+- O cadastro de paciente pela recepção agora exige uma sessão de recepcionista.
+- O login continua usando a autenticação por sessão existente no projeto.

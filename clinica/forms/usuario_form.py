@@ -68,8 +68,11 @@ class UsuarioAdministrativoForm(forms.ModelForm):
 
     def clean_crm_usuario(self):
         crm = (self.cleaned_data.get("crm_usuario") or "").strip()
-        if self.tipo_usuario == "medico" and Usuario.objects.filter(crm_usuario=crm).exists():
-            raise forms.ValidationError("Já existe um médico com esse CRM.")
+        if self.tipo_usuario == "medico":
+            if not crm:
+                raise forms.ValidationError("Informe o CRM do médico.")
+            if Usuario.objects.filter(crm_usuario=crm).exists():
+                raise forms.ValidationError("Já existe um médico com esse CRM.")
         return crm or None
 
     def clean(self):

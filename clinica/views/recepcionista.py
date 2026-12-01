@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.db import IntegrityError
 from django.db.models import Exists, OuterRef
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
@@ -192,6 +193,9 @@ def editar_consulta(request, id_consulta):
         "recepcionista/editar_consulta.html",
         {"form": form, "consulta": consulta},
     )
+@tipo_requerido("recepcionista")
+@tipo_requerido("recepcionista")
+@tipo_requerido("recepcionista")
 @require_http_methods(["GET", "POST"])
 def cadastrar_paciente(request):
     if request.method == "POST":

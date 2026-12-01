@@ -1,3 +1,1 @@
-from django.test import TestCase
-
-# Create your tests here.
+"""Testes específicos de autenticação e permissões do app usuarios."""
