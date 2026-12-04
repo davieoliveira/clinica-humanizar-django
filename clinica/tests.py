@@ -99,3 +99,105 @@ class ConsultaFormTests(SimpleTestCase):
                              "horario_consulta": time(9, 0), "status_consulta": "cancelada"}
         form.clean()
         filtro.assert_not_called()
+
+# Casos adicionais de caixa-branca: exercitam os ramos positivos e negativos
+# das validações dos formulários, sem acessar o banco MariaDB real.
+class CoberturaAdicionalUsuarioTests(SimpleTestCase):
+    def make_form(self, tipo_usuario="recepcionista"):
+        return UsuarioAdministrativoForm(tipo_usuario=tipo_usuario)
+
+    @patch("clinica.forms.usuario_form.Usuario.objects.filter")
+    def test_cpf_duplicado_e_rejeitado(self, filtro):
+        filtro.return_value.exists.return_value = True
+        form = self.make_form()
+        form.cleaned_data = {"cpf_usuario": "12345678901"}
+        with self.assertRaises(forms.ValidationError):
+            form.clean_cpf_usuario()
+
+    @patch("clinica.forms.usuario_form.Usuario.objects.filter")
+    def test_crm_vazio_e_rejeitado_para_medico(self, filtro):
+        form = self.make_form(tipo_usuario="medico")
+        form.cleaned_data = {"crm_usuario": ""}
+        with self.assertRaises(forms.ValidationError):
+            form.clean_crm_usuario()
+        filtro.assert_not_called()
+
+    @patch("clinica.forms.usuario_form.Usuario.objects.filter")
+    def test_crm_valido_e_normalizado(self, filtro):
+        filtro.return_value.exists.return_value = False
+        form = self.make_form(tipo_usuario="medico")
+        form.cleaned_data = {"crm_usuario": "  CRM-123  "}
+        self.assertEqual(form.clean_crm_usuario(), "CRM-123")
+
+    @patch("clinica.forms.usuario_form.validate_password")
+    def test_senha_forte_e_confirmacao_igual_nao_adicionam_erros(self, validar):
+        form = self.make_form()
+        form._errors = {}
+        form.cleaned_data = {
+            "senha": "SenhaForte!123",
+            "confirmar_senha": "SenhaForte!123",
+        }
+        form.clean()
+        self.assertNotIn("confirmar_senha", form.errors)
+        self.assertNotIn("senha", form.errors)
+        validar.assert_called_once_with("SenhaForte!123")
+
+    @patch("clinica.forms.usuario_form.validate_password")
+    def test_senha_reprovada_pelo_validador_e_adicionada_ao_formulario(self, validar):
+        validar.side_effect = forms.ValidationError("Senha muito fraca.")
+        form = self.make_form()
+        form._errors = {}
+        form.cleaned_data = {
+            "senha": "123",
+            "confirmar_senha": "123",
+        }
+        form.clean()
+        self.assertIn("senha", form.errors)
+
+    def test_campos_de_crm_e_especialidade_so_existem_para_medico(self):
+        form_recepcionista = self.make_form("recepcionista")
+        form_medico = self.make_form("medico")
+        self.assertNotIn("crm_usuario", form_recepcionista.fields)
+        self.assertNotIn("id_especialidade", form_recepcionista.fields)
+        self.assertIn("crm_usuario", form_medico.fields)
+        self.assertIn("id_especialidade", form_medico.fields)
+
+
+class CoberturaAdicionalConsultaTests(SimpleTestCase):
+    def make_form(self):
+        return ConsultaForm()
+
+    @patch("clinica.forms.consulta_form.Consulta.objects.filter")
+    @patch("clinica.forms.consulta_form.timezone.localdate")
+    def test_consulta_futura_sem_conflito_e_aceita(self, hoje, filtro):
+        hoje.return_value = date(2026, 1, 10)
+        conflito = Mock()
+        conflito.exclude.return_value.exclude.return_value.exists.return_value = False
+        filtro.return_value = conflito
+        form = self.make_form()
+        form.cleaned_data = {
+            "id_medico": SimpleNamespace(pk=5),
+            "data_consulta": date(2026, 1, 11),
+            "horario_consulta": time(9, 0),
+            "status_consulta": "pendente",
+        }
+        dados = form.clean()
+        self.assertEqual(dados["data_consulta"], date(2026, 1, 11))
+        conflito.exclude.return_value.exclude.return_value.exists.assert_called_once()
+
+    @patch("clinica.forms.consulta_form.Consulta.objects.filter")
+    @patch("clinica.forms.consulta_form.timezone.localdate")
+    def test_consulta_na_data_atual_nao_e_considerada_passada(self, hoje, filtro):
+        hoje.return_value = date(2026, 1, 10)
+        conflito = Mock()
+        conflito.exclude.return_value.exclude.return_value.exists.return_value = False
+        filtro.return_value = conflito
+        form = self.make_form()
+        form.cleaned_data = {
+            "id_medico": SimpleNamespace(pk=5),
+            "data_consulta": date(2026, 1, 10),
+            "horario_consulta": time(9, 0),
+            "status_consulta": "confirmada",
+        }
+        form.clean()
+        filtro.assert_called_once()

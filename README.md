@@ -48,3 +48,35 @@ Abra `htmlcov/index.html` no navegador. C0 representa cobertura de instruções/
 - Não remova `managed = False` sem planejar a migração completa das tabelas legadas (`tbusuario`, `tbespecialidade`, `tbconsulta`).
 - O cadastro de paciente pela recepção agora exige uma sessão de recepcionista.
 - O login continua usando a autenticação por sessão existente no projeto.
+
+## Etapa 2 — Caixa-branca (unidade e cobertura)
+
+A suíte `clinica/tests.py` testa regras de negócio isoladas dos formulários de cadastro e solicitação de consulta. Os acessos ao ORM usados nas verificações de duplicidade e conflito são substituídos por `unittest.mock.patch`/`Mock`, e a data atual é controlada com mock. Assim, os testes não gravam nem dependem de dados reais do MariaDB.
+
+Os testes exercitam, entre outros caminhos:
+- e-mail normalizado, e-mail duplicado;
+- CPF com quantidade inválida, CPF válido e CPF duplicado;
+- CRM obrigatório, CRM duplicado e CRM válido;
+- confirmação de senha divergente, senha aceita e senha recusada pelo validador;
+- campos específicos de médico;
+- consulta passada, consulta na data atual, consulta futura sem conflito, horário ocupado e consulta cancelada.
+
+Para executar os testes e medir cobertura de instruções e ramificações, com o ambiente virtual ativado:
+
+```powershell
+python manage.py test
+coverage erase
+coverage run --branch manage.py test
+coverage report
+coverage html
+```
+
+O `coverage run --branch` habilita a medição de ramificações. No relatório, `Stmts`/`Cover` representam a execução de instruções/linhas (C0); `Branch` e `BrPart` mostram, respectivamente, o total de ramificações identificadas e as não executadas por completo (base da análise C1). `htmlcov/index.html` permite localizar visualmente as linhas e ramificações não cobertas.
+
+Para analisar prioritariamente os módulos de regras de negócio testados, também é possível filtrar o relatório:
+
+```powershell
+coverage report --include="clinica/forms/*"
+```
+
+A cobertura global pode ser menor que a cobertura dos formulários, pois views, templates e outros módulos que não fazem parte desta suíte ainda não são exercitados. Não se deve interpretar cobertura de 100% como prova de ausência de defeitos: ela indica execução, não que todos os resultados possíveis estejam corretos.
