@@ -1,6 +1,6 @@
 from django.shortcuts import render
 from django.utils import timezone
-from usuarios.decorators import login_requerido, tipo_requerido
+from usuarios.decorators import tipo_requerido
 from usuarios.models import Usuario
 from ..models import Consulta
 

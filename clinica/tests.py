@@ -7,6 +7,7 @@ from django.test import SimpleTestCase
 
 from clinica.forms.consulta_form import ConsultaForm
 from clinica.forms.usuario_form import UsuarioAdministrativoForm
+from clinica.models import Consulta
 
 
 class UsuarioAdministrativoFormTests(SimpleTestCase):
@@ -201,3 +202,58 @@ class CoberturaAdicionalConsultaTests(SimpleTestCase):
         }
         form.clean()
         filtro.assert_called_once()
+
+class CoberturaAdicionalEdicaoConsultaTests(SimpleTestCase):
+    @patch("clinica.forms.consulta_form.Consulta.objects.filter")
+    @patch("clinica.forms.consulta_form.timezone.localdate")
+    def test_edicao_de_consulta_com_data_antiga_nao_e_bloqueada(self, hoje, filtro):
+        hoje.return_value = date(2026, 1, 10)
+        conflito = Mock()
+        conflito.exclude.return_value.exclude.return_value.exists.return_value = False
+        filtro.return_value = conflito
+        form = ConsultaForm(instance=Consulta(id_consulta=15))
+        form.cleaned_data = {
+            "id_medico": SimpleNamespace(pk=5),
+            "data_consulta": date(2026, 1, 9),
+            "horario_consulta": time(9, 0),
+            "status_consulta": "confirmada",
+        }
+        dados = form.clean()
+        self.assertEqual(dados["data_consulta"], date(2026, 1, 9))
+        filtro.assert_called_once()
+
+
+class CoberturaSaveUsuarioAdministrativoTests(SimpleTestCase):
+    @patch("django.forms.models.BaseModelForm.save")
+    @patch("clinica.forms.usuario_form.make_password", return_value="HASH")
+    def test_save_medico_com_commit_false_preserva_crm_e_especialidade(self, hash_senha, base_save):
+        usuario = Mock()
+        base_save.return_value = usuario
+        form = UsuarioAdministrativoForm(tipo_usuario="medico")
+        especialidade = SimpleNamespace(pk=3)
+        form.cleaned_data = {
+            "senha": "SenhaForte!123",
+            "genero_usuario": "Feminino",
+            "crm_usuario": "CRM-123",
+            "id_especialidade": especialidade,
+        }
+        resultado = form.save(commit=False)
+        self.assertIs(resultado, usuario)
+        self.assertEqual(usuario.tipo_usuario, "medico")
+        self.assertEqual(usuario.senha_usuario, "HASH")
+        self.assertEqual(usuario.crm_usuario, "CRM-123")
+        self.assertEqual(usuario.id_especialidade, especialidade)
+        usuario.save.assert_not_called()
+
+    @patch("django.forms.models.BaseModelForm.save")
+    @patch("clinica.forms.usuario_form.make_password", return_value="HASH")
+    def test_save_usuario_nao_medico_limpa_crm_e_especialidade(self, hash_senha, base_save):
+        usuario = Mock()
+        base_save.return_value = usuario
+        form = UsuarioAdministrativoForm(tipo_usuario="recepcionista")
+        form.cleaned_data = {"senha": "SenhaForte!123", "genero_usuario": ""}
+        form.save(commit=True)
+        self.assertIsNone(usuario.crm_usuario)
+        self.assertIsNone(usuario.id_especialidade)
+        self.assertIsNone(usuario.genero_usuario)
+        usuario.save.assert_called_once()

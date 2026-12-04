@@ -5,7 +5,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
-from usuarios.decorators import login_requerido, tipo_requerido
+from usuarios.decorators import tipo_requerido
 from usuarios.models import Usuario
 from ..forms import ConsultaForm
 from ..models import Consulta
@@ -193,8 +193,6 @@ def editar_consulta(request, id_consulta):
         "recepcionista/editar_consulta.html",
         {"form": form, "consulta": consulta},
     )
-@tipo_requerido("recepcionista")
-@tipo_requerido("recepcionista")
 @tipo_requerido("recepcionista")
 @require_http_methods(["GET", "POST"])
 def cadastrar_paciente(request):

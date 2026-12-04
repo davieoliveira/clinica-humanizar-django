@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
 
-from usuarios.decorators import login_requerido, tipo_requerido
+from usuarios.decorators import tipo_requerido
 from ..forms import SolicitarConsultaForm
 from ..models import Consulta
 @tipo_requerido("paciente")

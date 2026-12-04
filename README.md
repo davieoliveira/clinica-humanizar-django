@@ -31,7 +31,7 @@ python manage.py runserver
 Acesse `http://127.0.0.1:8000/`.
 
 ## Testes automatizados
-Os testes iniciais de regras dos formulários estão em `clinica/tests.py`. Eles usam `SimpleTestCase` e mocks para não inserir nem alterar registros no MariaDB de desenvolvimento.
+Os testes de caixa-branca estão em `clinica/tests.py`, `clinica/test_views_caixa_branca.py`, `usuarios/test_decorators_caixa_branca.py`, `usuarios/test_forms_caixa_branca.py` e `usuarios/test_views_caixa_branca.py`. Eles usam `SimpleTestCase`, `RequestFactory` e mocks para isolar regras, permissões e views sem inserir nem alterar registros no MariaDB de desenvolvimento.
 ```powershell
 python manage.py test
 ```
@@ -39,7 +39,8 @@ python manage.py test
 ## Cobertura C0 e C1
 ```powershell
 coverage run --branch manage.py test
-coverage report
+coverage report -m
+coverage json -o coverage.json
 coverage html
 ```
 Abra `htmlcov/index.html` no navegador. C0 representa cobertura de instruções/linhas; C1 representa cobertura dos desvios (branches). O parâmetro `--branch` habilita a medição C1.
@@ -51,7 +52,7 @@ Abra `htmlcov/index.html` no navegador. C0 representa cobertura de instruções/
 
 ## Etapa 2 — Caixa-branca (unidade e cobertura)
 
-A suíte `clinica/tests.py` testa regras de negócio isoladas dos formulários de cadastro e solicitação de consulta. Os acessos ao ORM usados nas verificações de duplicidade e conflito são substituídos por `unittest.mock.patch`/`Mock`, e a data atual é controlada com mock. Assim, os testes não gravam nem dependem de dados reais do MariaDB.
+A suíte foi ampliada para testar regras dos formulários, validações de autenticação, decorators de autorização e caminhos condicionais das views de administrador, paciente, médico e recepcionista. Os acessos ao ORM são substituídos por `unittest.mock.patch`/`Mock`, e a data atual é controlada com mock. Assim, os testes não gravam nem dependem de dados reais do MariaDB.
 
 Os testes exercitam, entre outros caminhos:
 - e-mail normalizado, e-mail duplicado;
@@ -59,7 +60,12 @@ Os testes exercitam, entre outros caminhos:
 - CRM obrigatório, CRM duplicado e CRM válido;
 - confirmação de senha divergente, senha aceita e senha recusada pelo validador;
 - campos específicos de médico;
-- consulta passada, consulta na data atual, consulta futura sem conflito, horário ocupado e consulta cancelada.
+- consulta passada, edição de consulta com data antiga, consulta na data atual, consulta futura sem conflito, horário ocupado e consulta cancelada;
+- sessão ausente, perfil autorizado e perfil sem permissão;
+- login válido, e-mail inexistente, senha incorreta e redirecionamento por tipo de usuário;
+- filtros de paciente/médico válidos, inválidos e vazios nas views;
+- cadastro administrativo válido, inválido e conflito de integridade;
+- solicitação, aprovação e exclusão de consultas.
 
 Para executar os testes e medir cobertura de instruções e ramificações, com o ambiente virtual ativado:
 
@@ -67,13 +73,20 @@ Para executar os testes e medir cobertura de instruções e ramificações, com 
 python manage.py test
 coverage erase
 coverage run --branch manage.py test
-coverage report
+coverage report -m
+coverage json -o coverage.json
 coverage html
 ```
 
 O `coverage run --branch` habilita a medição de ramificações. No relatório, `Stmts`/`Cover` representam a execução de instruções/linhas (C0); `Branch` e `BrPart` mostram, respectivamente, o total de ramificações identificadas e as não executadas por completo (base da análise C1). `htmlcov/index.html` permite localizar visualmente as linhas e ramificações não cobertas.
 
-Para analisar prioritariamente os módulos de regras de negócio testados, também é possível filtrar o relatório:
+O arquivo `coverage.json` é gerado a cada execução e não deve ser tratado como resultado atualizado se os testes ou o código forem alterados. Para obter os percentuais exatos no JSON desta versão do Coverage.py, execute:
+
+```powershell
+python -c "import json; t=json.load(open('coverage.json'))['totals']; print('C0:', round(t['percent_statements_covered'],2), '%'); print('C1:', round(t['percent_branches_covered'],2), '%'); print('Ramificações executadas:', t['covered_branches'], '/', t['num_branches'])"
+```
+
+Para analisar prioritariamente os módulos de regras de negócio, também é possível filtrar o relatório:
 
 ```powershell
 coverage report --include="clinica/forms/*"
