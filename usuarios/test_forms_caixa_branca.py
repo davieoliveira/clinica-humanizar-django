@@ -35,22 +35,25 @@ class CadastroPacienteFormCaixaBrancaTests(SimpleTestCase):
     def test_cpf_com_11_digitos_e_disponivel(self, filtro):
         filtro.return_value.exists.return_value = False
         form = self.make_form()
-        form.cleaned_data = {"cpf_usuario": "123.456.789-01"}
-        self.assertEqual(form.clean_cpf_usuario(), "12345678901")
+        form.cleaned_data = {"cpf": "123.456.789-01"}
+        self.assertEqual(form.clean_cpf(), "123.456.789-01")
 
     def test_cpf_com_quantidade_incorreta_e_rejeitado(self):
         form = self.make_form()
-        form.cleaned_data = {"cpf_usuario": "123.456"}
+        form.cleaned_data = {"cpf": "123.456"}
+
         with self.assertRaises(forms.ValidationError):
-            form.clean_cpf_usuario()
+            form.clean_cpf()
+
 
     @patch("usuarios.forms.Usuario.objects.filter")
     def test_cpf_duplicado_e_rejeitado(self, filtro):
         filtro.return_value.exists.return_value = True
         form = self.make_form()
-        form.cleaned_data = {"cpf_usuario": "12345678901"}
+        form.cleaned_data = {"cpf": "123.456.789-01"}
+
         with self.assertRaises(forms.ValidationError):
-            form.clean_cpf_usuario()
+            form.clean_cpf()
 
     @patch("usuarios.forms.validate_password")
     def test_senhas_iguais_e_validas(self, validar):
