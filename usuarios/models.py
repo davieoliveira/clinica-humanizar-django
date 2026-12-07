@@ -5,7 +5,12 @@ class Usuario(models.Model):
     nome_usuario = models.CharField(max_length=150)
     email_usuario = models.CharField(max_length=150, unique=True)
     senha_usuario = models.CharField(max_length=255)
-    cpf_usuario = models.CharField(max_length=14, unique=True)
+    cpf = models.CharField(
+        max_length=14,
+        unique=True,
+        db_column='cpf_usuario',
+        verbose_name="CPF"
+    )
     crm_usuario = models.CharField(
         max_length=20,
         unique=True,
@@ -17,7 +22,6 @@ class Usuario(models.Model):
         blank=True,
         null=True
     )
-    # Referência em string para a model Especialidade que agora está no app 'clinica'
     id_especialidade = models.ForeignKey(
         'clinica.Especialidade',
         on_delete=models.SET_NULL,

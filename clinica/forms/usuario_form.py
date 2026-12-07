@@ -27,21 +27,30 @@ class UsuarioAdministrativoForm(forms.ModelForm):
 
     class Meta:
         model = Usuario
-        fields = ["nome_usuario", "email_usuario", "cpf_usuario", "genero_usuario", "crm_usuario", "id_especialidade"]
+        fields = ["nome_usuario", "email_usuario", "cpf", "genero_usuario", "crm_usuario", "id_especialidade"]
         labels = {
             "nome_usuario": "Nome completo", "email_usuario": "E-mail",
-            "cpf_usuario": "CPF", "crm_usuario": "CRM",
+            "cpf": "CPF", "crm_usuario": "CRM",
         }
-        widgets = {"nome_usuario": forms.TextInput(attrs={"placeholder": "Nome completo"}),
-                   "email_usuario": forms.EmailInput(attrs={"placeholder": "nome@exemplo.com"}),
-                   "cpf_usuario": forms.TextInput(attrs={"placeholder": "000.000.000-00"}),
-                   "crm_usuario": forms.TextInput(attrs={"placeholder": "Número do CRM"})}
+        widgets = {
+            "nome_usuario": forms.TextInput(attrs={"placeholder": "Nome completo"}),
+            "email_usuario": forms.EmailInput(attrs={"placeholder": "nome@exemplo.com"}),
+            "cpf": forms.TextInput(attrs={
+                "placeholder": "000.000.000-00",
+                "maxlength": "14",
+                "inputmode": "numeric",
+            }),
+            "crm_usuario": forms.TextInput(attrs={"placeholder": "Número do CRM"}),
+        }
 
     def __init__(self, *args, tipo_usuario, **kwargs):
         self.tipo_usuario = tipo_usuario
         super().__init__(*args, **kwargs)
         for nome, campo in self.fields.items():
-            campo.widget.attrs["class"] = "form-select" if isinstance(campo, (forms.ChoiceField, forms.ModelChoiceField)) else "form-control"
+            css_class = "form-select" if isinstance(campo, (forms.ChoiceField, forms.ModelChoiceField)) else "form-control"
+            if nome == "cpf":
+                css_class = f"{css_class} cpf-mask"
+            campo.widget.attrs["class"] = css_class
         if tipo_usuario == "medico":
             self.fields["crm_usuario"].required = True
             self.fields["id_especialidade"].required = True
@@ -58,13 +67,20 @@ class UsuarioAdministrativoForm(forms.ModelForm):
             raise forms.ValidationError("Já existe um usuário com esse e-mail.")
         return email
 
-    def clean_cpf_usuario(self):
-        cpf = re.sub(r"\D", "", self.cleaned_data["cpf_usuario"])
-        if len(cpf) != 11:
+    def clean_cpf(self):
+        numeros = re.sub(r"\D", "", self.cleaned_data.get("cpf") or "")
+        if len(numeros) != 11:
             raise forms.ValidationError("Informe um CPF com 11 números.")
-        if Usuario.objects.filter(cpf_usuario=cpf).exists():
+
+        cpf_formatado = f"{numeros[:3]}.{numeros[3:6]}.{numeros[6:9]}-{numeros[9:]}"
+
+        qs = Usuario.objects.filter(cpf=cpf_formatado)
+        if self.instance and self.instance.pk:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
             raise forms.ValidationError("Já existe um usuário com esse CPF.")
-        return cpf
+
+        return cpf_formatado
 
     def clean_crm_usuario(self):
         crm = (self.cleaned_data.get("crm_usuario") or "").strip()
