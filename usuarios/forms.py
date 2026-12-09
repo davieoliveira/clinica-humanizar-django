@@ -15,43 +15,51 @@ class CadastroPacienteForm(forms.ModelForm):
         ("Outro", "Outro"),
     ]
 
+    # redeclarei alguns campos para controlar melhor os dados
     email_usuario = forms.EmailField(max_length=150, label="E-mail")
     genero_usuario = forms.ChoiceField(
         choices=GENERO_CHOICES, required=False, label="Gênero"
     )
 
-    senha = forms.CharField(label="Senha", widget=forms.PasswordInput)
+    # Campos que não existem no model (a senha vira hash antes de salvar).
+    # strip=False: o login compara a senha exatamente como digitada; se o formulário
+    # apagasse espaços nas pontas, o usuário não conseguiria entrar (DEF-02).
+    senha = forms.CharField(label="Senha", widget=forms.PasswordInput, strip=False)
     confirmar_senha = forms.CharField(
-        label="Confirmar senha", widget=forms.PasswordInput
+        label="Confirmar senha", widget=forms.PasswordInput, strip=False
     )
 
     class Meta:
         model = Usuario
-        fields = ["nome_usuario", "email_usuario", "cpf", "genero_usuario"]
+        fields = ["nome_usuario", "email_usuario", "cpf_usuario", "genero_usuario"]
         labels = {
             "nome_usuario": "Nome completo",
-            "cpf": "CPF",
+            "cpf_usuario": "CPF",
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
+        # Classes do Bootstrap em todos os campos.
         for nome, campo in self.fields.items():
             classe = "form-select" if nome == "genero_usuario" else "form-control"
-            if nome == "cpf":
-                classe = f"{classe} cpf-mask"
             campo.widget.attrs["class"] = classe
 
         self.fields["nome_usuario"].widget.attrs["placeholder"] = "Seu nome completo"
         self.fields["email_usuario"].widget.attrs["placeholder"] = "nome@exemplo.com"
-        self.fields["cpf"].widget.attrs["placeholder"] = "000.000.000-00"
-        self.fields["cpf"].widget.attrs["maxlength"] = "14"
-        self.fields["cpf"].widget.attrs["inputmode"] = "numeric"
+        self.fields["cpf_usuario"].widget.attrs.update({
+            "placeholder": "000.000.000-00",
+            "data-cpf-mask": "true",
+            "inputmode": "numeric",
+            "maxlength": "14",
+            "autocomplete": "off",
+        })
 
     def clean_nome_usuario(self):
         return self.cleaned_data["nome_usuario"].strip()
 
     def clean_email_usuario(self):
+        # O login compara o e-mail 
         email = self.cleaned_data["email_usuario"].strip().lower()
 
         if Usuario.objects.filter(email_usuario=email).exists():
@@ -59,21 +67,17 @@ class CadastroPacienteForm(forms.ModelForm):
 
         return email
 
-    def clean_cpf(self):
-        numeros = re.sub(r"\D", "", self.cleaned_data.get("cpf") or "")
+    def clean_cpf_usuario(self):
+        # Guarda apenas numeros
+        cpf = re.sub(r"\D", "", self.cleaned_data["cpf_usuario"])
 
-        if len(numeros) != 11:
+        if len(cpf) != 11:
             raise forms.ValidationError("Informe um CPF com 11 números.")
 
-        cpf_formatado = f"{numeros[:3]}.{numeros[3:6]}.{numeros[6:9]}-{numeros[9:]}"
-
-        qs = Usuario.objects.filter(cpf=cpf_formatado)
-        if self.instance and self.instance.pk:
-            qs = qs.exclude(pk=self.instance.pk)
-        if qs.exists():
+        if Usuario.objects.filter(cpf_usuario=cpf).exists():
             raise forms.ValidationError("Já existe uma conta com esse CPF.")
 
-        return cpf_formatado
+        return cpf
 
     def clean(self):
         dados = super().clean()
@@ -81,6 +85,7 @@ class CadastroPacienteForm(forms.ModelForm):
         confirmar = dados.get("confirmar_senha")
 
         if senha:
+            # Aplica os validadores do settings
             try:
                 validate_password(senha)
             except forms.ValidationError as erro:
@@ -95,10 +100,10 @@ class CadastroPacienteForm(forms.ModelForm):
         usuario = super().save(commit=False)
 
         usuario.senha_usuario = make_password(self.cleaned_data["senha"])
-        usuario.tipo_usuario = "paciente"
+        usuario.tipo_usuario = "paciente"         
         usuario.genero_usuario = self.cleaned_data["genero_usuario"] or None
-        usuario.crm_usuario = None
-        usuario.id_especialidade = None
+        usuario.crm_usuario = None                
+        usuario.id_especialidade = None           
 
         if commit:
             usuario.save()

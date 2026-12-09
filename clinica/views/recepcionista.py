@@ -206,10 +206,9 @@ def cadastrar_paciente(request):
                 # Raro: alguém cadastrou o mesmo e-mail/CPF no mesmo instante.
                 form.add_error(None, "E-mail ou CPF já cadastrado.")
             else:
-                messages.success(
-                    request, "Conta criada com sucesso! Faça login para continuar."
-                )
-                return redirect("login")
+                # A recepcionista já está logada: volta ao painel dela (DEF-04).
+                messages.success(request, "Paciente cadastrado com sucesso!")
+                return redirect("home_recepcionista")
     else:
         form = CadastroPacienteForm()
 

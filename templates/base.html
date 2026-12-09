@@ -224,43 +224,44 @@
     {% endblock %}
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
     <script>
-    document.addEventListener('DOMContentLoaded', function () {
-       
-        // Seleciona qualquer input com a classe .cpf-mask ou cujo name/id contenha "cpf"
-        const cpfInputs = document.querySelectorAll('input.cpf-mask, input[name*="cpf"], input[id*="cpf"]');
+        // Formata o CPF enquanto o usuário digita: 000.000.000-00.
+        // O backend continua removendo a pontuação antes de validar e salvar.
+        document.addEventListener("DOMContentLoaded", function () {
+            const camposCpf = document.querySelectorAll('[data-cpf-mask="true"]');
 
-        function formatarCPF(valor) {
-            // Mantém apenas dígitos e limita estritamente a 11 entradas numéricas
-            let digitos = valor.replace(/\D/g, '').slice(0, 11);
+            function formatarCpf(valor) {
+                const numeros = valor.replace(/\D/g, "").slice(0, 11);
 
-            // Formata progressivamente (e garante a formatação completa ao atingir os 11 números)
-            if (digitos.length > 9) {
-                return digitos.replace(/(\d{3})(\d{3})(\d{3})(\d{1,2})/, '$1.$2.$3-$4');
-            } else if (digitos.length > 6) {
-                return digitos.replace(/(\d{3})(\d{3})(\d{1,3})/, '$1.$2.$3');
-            } else if (digitos.length > 3) {
-                return digitos.replace(/(\d{3})(\d{1,3})/, '$1.$2');
-            }
-            return digitos;
-        }
-
-        cpfInputs.forEach(function (input) {
-            input.setAttribute('maxlength', '14');
-            input.setAttribute('inputmode', 'numeric');
-
-            // Formata caso o campo já carregue preenchido (ex: edição de usuário)
-            if (input.value) {
-                input.value = formatarCPF(input.value);
+                if (numeros.length <= 3) return numeros;
+                if (numeros.length <= 6) {
+                    return numeros.replace(/^(\d{3})(\d+)/, "$1.$2");
+                }
+                if (numeros.length <= 9) {
+                    return numeros.replace(/^(\d{3})(\d{3})(\d+)/, "$1.$2.$3");
+                }
+                return numeros.replace(/^(\d{3})(\d{3})(\d{3})(\d{1,2})$/, "$1.$2.$3-$4");
             }
 
-            // Formata em tempo real ao digitar ou colar
-            input.addEventListener('input', function (e) {
-                e.target.value = formatarCPF(e.target.value);
+            camposCpf.forEach(function (campo) {
+                // Também formata valores já preenchidos, por exemplo após erro de validação.
+                campo.value = formatarCpf(campo.value);
+
+                campo.addEventListener("input", function () {
+                    const inicio = campo.selectionStart;
+                    const valorAnterior = campo.value;
+                    campo.value = formatarCpf(valorAnterior);
+
+                    // Mantém o cursor no final durante a digitação normal.
+                    if (document.activeElement === campo && inicio === valorAnterior.length) {
+                        campo.setSelectionRange(campo.value.length, campo.value.length);
+                    }
+                });
             });
         });
-    });
     </script>
+
     {% block scripts %}
     {% endblock %}
 

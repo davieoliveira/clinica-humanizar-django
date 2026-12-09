@@ -4,6 +4,11 @@ from usuarios.models import Usuario
 from ..models import Consulta
 
 
+# Expediente da clínica: consultas em horas cheias, das 07:00 às 18:00 (inclusive).
+HORA_INICIO_ATENDIMENTO = 7
+HORA_FIM_ATENDIMENTO = 18
+
+
 class ConsultaForm(forms.ModelForm):
     STATUS_CHOICES = [
         ("pendente", "Pendente"),
@@ -44,7 +49,7 @@ class ConsultaForm(forms.ModelForm):
                 attrs={"type": "date", "class": "form-control"},
             ),
             "horario_consulta": forms.Select(
-                choices=[(f"{h:02d}:00", f"{h:02d}:00") for h in range(7, 19)],
+                choices=[(f"{h:02d}:00", f"{h:02d}:00") for h in range(HORA_INICIO_ATENDIMENTO, HORA_FIM_ATENDIMENTO + 1)],
                 attrs={"class": "form-select"},
             ),
             "detalhes_consulta": forms.Textarea(
@@ -76,6 +81,20 @@ class ConsultaForm(forms.ModelForm):
                 else f"Dr(a). {m.nome_usuario}"
             )
         )
+
+    def clean_horario_consulta(self):
+        # O <select> só oferece 07:00-18:00, mas o servidor não pode confiar no navegador:
+        # uma requisição montada à mão poderia enviar 03:00 ou 10:30 (DEF-01).
+        horario = self.cleaned_data["horario_consulta"]
+        fora_da_hora_cheia = horario.minute != 0 or horario.second != 0
+        fora_do_expediente = not (
+            HORA_INICIO_ATENDIMENTO <= horario.hour <= HORA_FIM_ATENDIMENTO
+        )
+        if fora_da_hora_cheia or fora_do_expediente:
+            raise forms.ValidationError(
+                "Escolha um horário entre 07:00 e 18:00, em horas cheias."
+            )
+        return horario
 
     def clean(self):
         dados = super().clean()

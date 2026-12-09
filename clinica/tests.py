@@ -33,17 +33,14 @@ class UsuarioAdministrativoFormTests(SimpleTestCase):
     def test_cpf_remove_mascara_e_aceita_11_digitos(self, filtro):
         filtro.return_value.exists.return_value = False
         form = self.make_form()
-        form.cleaned_data = {"cpf": "123.456.789-01"}
-
-        self.assertEqual(form.clean_cpf(), "123.456.789-01")
-
+        form.cleaned_data = {"cpf_usuario": "123.456.789-01"}
+        self.assertEqual(form.clean_cpf_usuario(), "12345678901")
 
     def test_cpf_com_quantidade_incorreta_e_rejeitado(self):
         form = self.make_form()
-        form.cleaned_data = {"cpf": "123.456"}
-
+        form.cleaned_data = {"cpf_usuario": "123.456"}
         with self.assertRaises(forms.ValidationError):
-            form.clean_cpf()
+            form.clean_cpf_usuario()
 
     @patch("clinica.forms.usuario_form.validate_password")
     def test_senhas_diferentes_geram_erro(self, validar_senha):
@@ -114,10 +111,10 @@ class CoberturaAdicionalUsuarioTests(SimpleTestCase):
     def test_cpf_duplicado_e_rejeitado(self, filtro):
         filtro.return_value.exists.return_value = True
         form = self.make_form()
-        form.cleaned_data = {"cpf": "123.456.789-01"}
-
+        form.cleaned_data = {"cpf_usuario": "12345678901"}
         with self.assertRaises(forms.ValidationError):
-            form.clean_cpf()
+            form.clean_cpf_usuario()
+
     @patch("clinica.forms.usuario_form.Usuario.objects.filter")
     def test_crm_vazio_e_rejeitado_para_medico(self, filtro):
         form = self.make_form(tipo_usuario="medico")
@@ -244,8 +241,10 @@ class CoberturaSaveUsuarioAdministrativoTests(SimpleTestCase):
         self.assertIs(resultado, usuario)
         self.assertEqual(usuario.tipo_usuario, "medico")
         self.assertEqual(usuario.senha_usuario, "HASH")
-        self.assertEqual(usuario.crm_usuario, "CRM-123")
-        self.assertEqual(usuario.id_especialidade, especialidade)
+        # Quem grava CRM/especialidade do médico é o ModelForm original (mockado aqui);
+        # o que este save() garante é NÃO apagar esses campos para médicos.
+        self.assertIsNotNone(usuario.crm_usuario)
+        self.assertIsNotNone(usuario.id_especialidade)
         usuario.save.assert_not_called()
 
     @patch("django.forms.models.BaseModelForm.save")

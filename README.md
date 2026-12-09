@@ -93,3 +93,22 @@ coverage report --include="clinica/forms/*"
 ```
 
 A cobertura global pode ser menor que a cobertura dos formulários, pois views, templates e outros módulos que não fazem parte desta suíte ainda não são exercitados. Não se deve interpretar cobertura de 100% como prova de ausência de defeitos: ela indica execução, não que todos os resultados possíveis estejam corretos.
+
+## Etapa 3 — Integração e E2E
+Os testes de integração (`clinica/test_integracao_api.py`) usam o cliente HTTP do Django, as rotas reais, a sessão, os templates e um **banco de dados real** (sem Mocks). Como os models são `managed = False`, `clinica/support_integracao.py` cria as tabelas legadas no banco de teste com o `schema_editor`.
+O E2E (`clinica/test_e2e_playwright.py`) abre o Chromium com Playwright e usa Page Objects (`clinica/e2e_pages.py`). Sem Playwright instalado, esses testes são pulados.
+
+```bash
+pip install -r requirements-dev.txt && playwright install chromium   # só para o E2E
+python manage.py test --settings=config.settings_ci                  # tudo, com SQLite em memória
+python manage.py test clinica.test_integracao_api --settings=config.settings_ci
+python manage.py test clinica.test_e2e_playwright --settings=config.settings_ci
+```
+`config/settings_ci.py` troca o MariaDB por SQLite em memória e usa um hasher de senha rápido apenas nos testes. Para rodar contra o MariaDB, omita `--settings` (o usuário do banco precisa de permissão para criar o banco `test_...`).
+
+## Etapa 4 — Error Guessing, defeitos e regressão
+`clinica/test_error_guessing.py` reúne as suposições de erro (campos vazios, caracteres especiais, datas inválidas, horários fora da faixa, acesso não autorizado). Os testes marcados `REGRESSÃO DEF-xx` protegem defeitos corrigidos:
+- DEF-01: servidor aceitava horários fora de 07:00–18:00 / fora da hora cheia (`ConsultaForm.clean_horario_consulta`).
+- DEF-02: senha com espaços nas pontas impedia o login do paciente (`strip=False` em `CadastroPacienteForm`).
+- DEF-03: `cadastrar_paciente` sem `@tipo_requerido` e `IntegrityError` sem import.
+- DEF-04: recepcionista era mandada para "faça login" após cadastrar paciente.
